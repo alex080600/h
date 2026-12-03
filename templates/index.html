@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>台灣高鐵智慧訂位系統</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; }
+    body { margin: 0; background: #f8fafc; color: #1e293b; }
+    button { cursor: pointer; border-radius: 8px; font-weight: 600; transition: 0.15s; }
+    label { display: block; font-size: 12px; color: #64748b; margin-bottom: 4px; }
+    select, input { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff; }
+
+    /* ================= 1. 登入/註冊首頁畫面 ================= */
+    #authScreen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(135deg, #fff7ed 0%, #f8fafc 100%);
+    }
+    .auth-card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 420px;
+      padding: 28px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.06);
+    }
+    .auth-tabs { display: flex; background: #f1f5f9; padding: 4px; border-radius: 10px; margin: 18px 0; }
+    .auth-tab { flex: 1; padding: 9px; border: none; background: transparent; color: #64748b; font-size: 14px; }
+    .auth-tab.active { background: #fff; color: #ea580c; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1); }
+    .btn-primary { background: #ea580c; color: #fff; border: none; padding: 11px; font-size: 15px; width: 100%; }
+    .btn-primary:hover { background: #c2410c; }
+    .btn-emerald { background: #059669; color: #fff; border: none; padding: 11px; font-size: 15px; width: 100%; }
+    .btn-emerald:hover { background: #047857; }
+
+    /* ================= 2. 訂票系統主畫面 ================= */
+    #appScreen { display: none; }
+    header { background: #fff; border-bottom: 1px solid #e2e8f0; padding: 14px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+    .logo-area { display: flex; align-items: center; gap: 10px; }
+    .badge-thsr { background: #ea580c; color: #fff; font-weight: bold; padding: 4px 10px; border-radius: 6px; }
+    .badge-db { background: #dcfce7; color: #15803d; font-size: 12px; padding: 3px 10px; border-radius: 999px; font-weight: 600; }
+    .nav-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn-stat { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; padding: 8px 14px; font-size: 14px; }
+    .btn-mem { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 8px 14px; font-size: 14px; }
+    .btn-chat { background: #ea580c; color: #fff; border: none; padding: 8px 14px; font-size: 14px; }
+    .btn-logout { background: #fff; color: #dc2626; border: 1px solid #fecaca; padding: 8px 14px; font-size: 14px; }
+
+    main { max-width: 1120px; margin: 24px auto; padding: 0 16px; display: flex; flex-direction: column; gap: 20px; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    .search-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; align-items: end; }
+
+    /* 旅程摘要列 */
+    .trip-summary-bar {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      font-size: 14px;
+      color: #475569;
+    }
+    .btn-back-search {
+      width: 34px; height: 34px; border-radius: 999px;
+      border: 1px solid #e2e8f0; background: #fff; color: #334155;
+      display: inline-flex; align-items: center; justify-content: center; font-size: 16px;
+    }
+    .btn-back-search:hover { background: #f8fafc; }
+
+    .booking-wrap { display: none; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+    .col-left { flex: 1.35 1 420px; display: flex; flex-direction: column; gap: 12px; }
+    .col-right { flex: 0.9 1 340px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 22px; }
+
+    /* 真實高鐵風格車次卡片 */
+    .train-card {
+      background: #fff;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 18px 20px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .train-card:hover { border-color: #fdba74; }
+    .train-card.active {
+      border-color: #ea580c;
+      box-shadow: 0 0 0 1px #ea580c;
+    }
+    .train-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .train-no { font-size: 20px; font-weight: 800; color: #0f172a; letter-spacing: 0.3px; }
+    .train-sub { font-size: 14px; color: #475569; font-weight: 500; margin-left: 2px; }
+    .pill-type { background: #f1f5f9; color: #475569; font-size: 12px; padding: 3px 9px; border-radius: 6px; font-weight: 600; margin-left: 8px; }
+    .pill-promo { background: #ffe4e6; color: #e11d48; font-size: 12px; padding: 3px 9px; border-radius: 6px; font-weight: 700; margin-left: 6px; }
+
+    .time-row { margin-top: 10px; display: flex; align-items: baseline; gap: 8px; }
+    .time-hm { font-size: 19px; font-weight: 800; color: #0f172a; }
+    .time-arrow { color: #94a3b8; font-size: 14px; }
+    .time-dur { font-size: 13px; color: #64748b; }
+
+    .price-box { text-align: right; }
+    .price-label { font-size: 13px; color: #64748b; margin-right: 4px; }
+    .price-val { font-size: 21px; font-weight: 800; color: #0f172a; }
+    .select-hint { margin-top: 8px; font-size: 13px; font-weight: 700; color: #64748b; }
+    .select-hint.active { color: #ea580c; }
+
+    .insight-bar {
+      margin-top: 14px;
+      background: #fef9ec;
+      border-radius: 8px;
+      padding: 9px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+    }
+    .insight-left { color: #92400e; display: flex; align-items: center; gap: 6px; }
+    .insight-tag { color: #b45309; font-weight: 700; white-space: nowrap; }
+
+    /* 座位圖 */
+    .seat-container { max-width: 320px; margin: 12px auto; display: flex; flex-direction: column; gap: 10px; }
+    .seat-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .seat-btn { flex: 1; height: 42px; border: 1.5px solid #94a3b8; background: #fff; color: #1e293b; font-size: 13px; font-weight: bold; border-radius: 6px; }
+    .seat-btn:hover:not(:disabled) { border-color: #ea580c; background: #ffedd5; }
+    .seat-btn.selected { background: #ea580c; color: #fff; border-color: #ea580c; }
+    .seat-btn:disabled { background: #e2e8f0; color: #94a3b8; border-color: #cbd5e1; cursor: not-allowed; }
+    .aisle-num { width: 24px; text-align: center; font-size: 13px; color: #94a3b8; font-weight: bold; }
+
+    .confirm-bar { margin-top: 20px; padding-top: 16px; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+    .btn-confirm { background: #ea580c; color: #fff; border: none; padding: 10px 18px; font-size: 14px; }
+    .btn-confirm:disabled { background: #cbd5e1; cursor: not-allowed; }
+
+    /* Modal 視窗 */
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 999; align-items: center; justify-content: center; padding: 16px; }
+    .modal-box { background: #fff; border-radius: 12px; width: 100%; max-width: 520px; padding: 24px; max-height: 85vh; overflow-y: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+    th, td { border: 1px solid #e2e8f0; padding: 8px; text-align: left; }
+    th { background: #f1f5f9; }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== 畫面 1：一進來先看到登入 / 註冊 ==================== -->
+  <div id="authScreen">
+    <div class="auth-card">
+      <div style="text-align:center;">
+        <span class="badge-thsr" style="font-size:15px;">THSR</span>
+        <h1 style="margin:12px 0 4px 0; font-size:22px;">台灣高鐵智慧訂位系統</h1>
+        <p style="margin:0; font-size:13px; color:#64748b;">請先登入會員或註冊新帳號以開始訂票</p>
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" id="tabLog" class="auth-tab active" onclick="switchAuthTab('log')">會員登入</button>
+        <button type="button" id="tabReg" class="auth-tab" onclick="switchAuthTab('reg')">註冊新帳號 (INSERT)</button>
+      </div>
+
+      <div id="logBox" style="display:flex; flex-direction:column; gap:12px;">
+        <div>
+          <label>電子信箱 (測試帳號：daming.wang@example.com)</label>
+          <input type="email" id="loginEmail" value="daming.wang@example.com" placeholder="請輸入 Email">
+        </div>
+        <div>
+          <label>密碼 (測試密碼：123456)</label>
+          <input type="password" id="loginPassword" value="123456" placeholder="請輸入密碼" onkeypress="if(event.key==='Enter') submitLogin()">
+        </div>
+        <button type="button" class="btn-primary" onclick="submitLogin()">登入進入訂票系統</button>
+      </div>
+
+      <div id="regBox" style="display:none; flex-direction:column; gap:12px;">
+        <div>
+          <label>真實姓名 *</label>
+          <input type="text" id="regName" placeholder="例如：林小美">
+        </div>
+        <div>
+          <label>手機號碼 *</label>
+          <input type="text" id="regPhone" placeholder="例如：0988-123-456">
+        </div>
+        <div>
+          <label>電子信箱 (Email - 不可重複) *</label>
+          <input type="email" id="regEmail" placeholder="例如：may@example.com">
+        </div>
+        <div>
+          <label>設定密碼 *</label>
+          <input type="password" id="regPassword" placeholder="輸入密碼" onkeypress="if(event.key==='Enter') submitRegister()">
+        </div>
+        <button type="button" class="btn-emerald" onclick="submitRegister()">送出註冊並進入訂票系統</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 畫面 2：登入成功後的訂票主系統 ==================== -->
+  <div id="appScreen">
+    <header>
+      <div class="logo-area">
+        <span class="badge-thsr">THSR</span>
+        <strong style="font-size:18px;">台灣高鐵智慧訂位系統</strong>
+        <span class="badge-db">SQLite 關聯式資料庫版</span>
+      </div>
+      <div class="nav-btns">
+        <button type="button" class="btn-stat" onclick="openStatsModal()">📊 營運統計報表</button>
+        <button type="button" class="btn-mem" id="navMemberBtn" onclick="openMemberModal()">👤 會員專區</button>
+        <button type="button" class="btn-chat" onclick="toggleChat()">💬 票務諮詢小幫手</button>
+        <button type="button" class="btn-logout" onclick="logoutUser()">🚪 登出 / 切換帳號</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- 1. 車次查詢區 -->
+      <section id="searchCard" class="card">
+        <h2 style="margin:0 0 14px 0; font-size:17px;">1. 預訂單程車票</h2>
+        <div class="search-grid">
+          <div>
+            <label>出發站</label>
+            <select id="startStation">
+              <option value="2" selected>台北</option>
+              <option value="3">板橋</option>
+              <option value="4">桃園</option>
+              <option value="5">新竹</option>
+              <option value="6">台中</option>
+              <option value="7">左營</option>
+            </select>
+          </div>
+          <div>
+            <label>抵達站</label>
+            <select id="endStation">
+              <option value="2">台北</option>
+              <option value="3">板橋</option>
+              <option value="4">桃園</option>
+              <option value="5">新竹</option>
+              <option value="6">台中</option>
+              <option value="7" selected>左營</option>
+            </select>
+          </div>
+          <div>
+            <label>乘車日期</label>
+            <input type="date" id="travelDate" value="2026-10-24">
+          </div>
+          <div>
+            <label>全票乘客數 (最多5人)</label>
+            <input type="number" id="passengerCount" min="1" max="5" value="2" onchange="updatePassengerCount()">
+          </div>
+          <div>
+            <button type="button" class="btn-primary" onclick="handleSearch()">查詢可用班次</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 車次與座位圖 -->
+      <section id="bookingSection" class="booking-wrap">
+        <div class="col-left">
+          <!-- 旅程摘要列 -->
+          <div class="trip-summary-bar">
+            <button type="button" class="btn-back-search" title="修改查詢條件" onclick="backToSearchForm()">←</button>
+            <span id="tripSummaryText">2026-10-24 • 2 位乘客 (標準車廂)</span>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:baseline;">
+            <h3 style="margin:0; font-size:17px;">≡ 符合條件班次</h3>
+            <span style="font-size:13px; color:#64748b;">請選取欲搭乘班次</span>
+          </div>
+          <div id="trainList" style="display:flex; flex-direction:column; gap:12px;"></div>
+        </div>
+
+        <div class="col-right">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <strong style="font-size:16px;">第 6 車廂 (標準座)</strong>
+            <span style="font-size:12px; color:#64748b;">白框:可選 / 橘色:已選 / 灰底:已售出</span>
+          </div>
+          <div style="text-align:center; font-size:12px; color:#94a3b8;">▲ 列車行駛方向 (前) ▲</div>
+          
+          <div id="seatGrid" class="seat-container"></div>
+
+          <div class="confirm-bar">
+            <div>
+              <div style="font-size:12px; color:#64748b;">已選座位 (<span id="selectedCountText">0/2</span>)：</div>
+              <div id="selectedSeatsText" style="font-weight:bold; color:#ea580c;">尚未選位</div>
+            </div>
+            <button type="button" id="confirmBtn" class="btn-confirm" disabled onclick="submitBooking()">確認劃位並生成車票</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 訂位憑證 -->
+      <section id="receiptSection" class="card" style="display:none; max-width:480px; margin:0 auto; text-align:center;">
+        <div style="font-size:36px; color:#16a34a;">✓</div>
+        <h2 style="margin:8px 0;">訂位劃位完成</h2>
+        <p style="font-size:13px; color:#64748b;">SQL 交易已 COMMIT 並鎖定您的指定區間座位</p>
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:14px; text-align:left; margin:16px 0; line-height:1.9;">
+          <div><b>訂位代號 (PNR)：</b><span id="resPnr" style="color:#ea580c; font-weight:bold;"></span></div>
+          <div><b>訂票會員：</b><span id="resPassenger"></span></div>
+          <div><b>車次與座位：</b><span id="resDetail"></span></div>
+          <div><b>總金額：</b><span id="resAmount" style="font-weight:bold;"></span></div>
+        </div>
+        <button type="button" onclick="resetToHome()" style="background:none; border:none; color:#ea580c; text-decoration:underline;">繼續預訂其他車票</button>
+      </section>
+    </main>
+  </div>
+
+  <!-- 營運統計報表視窗 -->
+  <div id="statsModal" class="modal-backdrop">
+    <div class="modal-box" style="max-width:650px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:10px; margin-bottom:14px;">
+        <strong>📊 資料庫營運統計報表 (GROUP BY + HAVING)</strong>
+        <button type="button" onclick="closeModal('statsModal')" style="border:none; background:none; font-size:16px;">✕</button>
+      </div>
+      <h4 style="margin:8px 0 4px 0; color:#1e40af;">1. 各班次營收統計</h4>
+      <table>
+        <thead><tr><th>排程編號</th><th>車次</th><th>售票張數</th><th>總營收</th><th>平均票價</th></tr></thead>
+        <tbody id="scheduleStatsBody"></tbody>
+      </table>
+      <h4 style="margin:16px 0 4px 0; color:#1e40af;">2. 高消費 VIP 會員統計 (累計 &ge; 1000 元)</h4>
+      <table>
+        <thead><tr><th>會員編號</th><th>會員姓名</th><th>購票總數</th><th>累計消費</th><th>最高票價</th></tr></thead>
+        <tbody id="memberStatsBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 會員專區視窗 -->
+  <div id="memberModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:10px; margin-bottom:14px;">
+        <strong>👤 高鐵會員專區</strong>
+        <button type="button" onclick="closeModal('memberModal')" style="border:none; background:none; font-size:16px;">✕</button>
+      </div>
+      <div id="memberInfo" style="background:#f8fafc; padding:12px; border-radius:8px; font-size:14px; margin-bottom:12px;"></div>
+      <h4 style="margin:0 0 8px 0; font-size:14px;">我的訂位紀錄（支援 UPDATE 退票與 DELETE 刪除）</h4>
+      <div id="memberHistory" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </div>
+  </div>
+
+  <!-- 客服小幫手視窗 -->
+  <div id="chatBox" style="display:none; position:fixed; bottom:20px; right:20px; width:310px; background:#fff; border:1px solid #cbd5e1; border-radius:12px; box-shadow:0 10px 25px rgba(0,0,0,0.15); z-index:998; overflow:hidden;">
+    <div style="background:#ea580c; color:#fff; padding:10px 14px; display:flex; justify-content:space-between; align-items:center;">
+      <strong style="font-size:14px;">高鐵票務諮詢小幫手</strong>
+      <div>
+        <button type="button" onclick="handleClearLogs()" style="font-size:11px; background:#9a3412; color:#fff; border:none; padding:3px 6px;">DELETE 日誌</button>
+        <button type="button" onclick="toggleChat()" style="background:none; border:none; color:#fff; font-size:15px;">✕</button>
+      </div>
+    </div>
+    <div id="chatMessages" style="padding:12px; height:220px; overflow-y:auto; background:#f8fafc; font-size:13px; display:flex; flex-direction:column; gap:8px;">
+      <div style="background:#fff; padding:8px; border-radius:8px; border:1px solid #e2e8f0;">您好！請詢問：<br>• 退票手續費規定？<br>• 行李攜帶尺寸限制？<br>• 早鳥優惠折扣時程？</div>
+    </div>
+    <div style="padding:8px; border-top:1px solid #e2e8f0; display:flex; gap:6px;">
+      <input type="text" id="chatInput" placeholder="輸入問題..." onkeypress="if(event.key==='Enter') sendChat()">
+      <button type="button" onclick="sendChat()" style="background:#ea580c; color:#fff; border:none; padding:0 12px; white-space:nowrap;">發送</button>
+    </div>
+  </div>
+
+  <script>
+    const appState = { memberId: null, passengerName: '', passengerCount: 2, selectedTrain: null, seatsData: [], selectedSeats: [] };
+
+    // 依車次編號提供真實感的行車時長、折扣標籤與智慧提示
+    const TRAIN_META = {
+      '0669': {
+        duration: '1小時54分',
+        promo: '',
+        tip: '預測此班次空位緊張，建議即早劃位',
+        tag: '熱門尖峰'
+      },
+      '0849': {
+        duration: '2小時14分',
+        promo: '9折優惠',
+        tip: '座位充裕，靠窗選位率高達 82%',
+        tag: '平穩推薦'
+      },
+      '0675': {
+        duration: '1小時54分',
+        promo: '8折特惠',
+        tip: '預測離峰客流，享早鳥限量折扣',
+        tag: '早鳥優惠'
+      }
+    };
+
+    function calcDurationText(dep, arr) {
+      const [dh, dm] = dep.split(':').map(Number);
+      const [ah, am] = arr.split(':').map(Number);
+      let mins = (ah * 60 + am) - (dh * 60 + dm);
+      if (mins < 0) mins += 1440;
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return `${h}小時${m}分`;
+    }
+
+    function switchAuthTab(t) {
+      document.getElementById('logBox').style.display = t === 'log' ? 'flex' : 'none';
+      document.getElementById('regBox').style.display = t === 'reg' ? 'flex' : 'none';
+      document.getElementById('tabLog').className = 'auth-tab' + (t === 'log' ? ' active' : '');
+      document.getElementById('tabReg').className = 'auth-tab' + (t === 'reg' ? ' active' : '');
+    }
+
+    function enterApp(member) {
+      appState.memberId = member.member_id;
+      appState.passengerName = member.name;
+      appState.selectedTrain = null;
+      appState.selectedSeats = [];
+      document.getElementById('navMemberBtn').textContent = `👤 會員專區 (${member.name})`;
+      document.getElementById('authScreen').style.display = 'none';
+      document.getElementById('appScreen').style.display = 'block';
+      document.getElementById('searchCard').style.display = 'block';
+      document.getElementById('bookingSection').style.display = 'none';
+      document.getElementById('receiptSection').style.display = 'none';
+    }
+
+    function logoutUser() {
+      appState.memberId = null;
+      appState.passengerName = '';
+      document.getElementById('chatBox').style.display = 'none';
+      document.getElementById('appScreen').style.display = 'none';
+      document.getElementById('authScreen').style.display = 'flex';
+    }
+
+    function backToSearchForm() {
+      document.getElementById('bookingSection').style.display = 'none';
+      document.getElementById('searchCard').style.display = 'block';
+    }
+
+    async function submitRegister() {
+      const payload = {
+        name: document.getElementById('regName').value,
+        phone: document.getElementById('regPhone').value,
+        email: document.getElementById('regEmail').value,
+        password: document.getElementById('regPassword').value
+      };
+      const res = await fetch('/api/register', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+      const data = await res.json();
+      if (!data.success) return alert(data.message);
+      alert(`註冊成功！會員編號：${data.member.member_id}`);
+      enterApp(data.member);
+    }
+
+    async function submitLogin() {
+      const payload = {
+        email: document.getElementById('loginEmail').value,
+        password: document.getElementById('loginPassword').value
+      };
+      const res = await fetch('/api/login', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+      const data = await res.json();
+      if (!data.success) return alert(data.message);
+      enterApp(data.member);
+    }
+
+    function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+    function resetToHome() {
+      document.getElementById('receiptSection').style.display = 'none';
+      handleSearch();
+    }
+
+    function updatePassengerCount() {
+      appState.passengerCount = Number(document.getElementById('passengerCount').value);
+      appState.selectedSeats = [];
+      renderSeatMap();
+    }
+
+    async function handleSearch() {
+      const start = document.getElementById('startStation').value;
+      const end = document.getElementById('endStation').value;
+      const date = document.getElementById('travelDate').value;
+      appState.passengerCount = Number(document.getElementById('passengerCount').value);
+      if (start === end) return alert('出發站與抵達站不能相同！');
+
+      document.getElementById('tripSummaryText').textContent = `${date}  •  ${appState.passengerCount} 位乘客 (標準車廂)`;
+
+      const res = await fetch(`/api/trains?start=${start}&end=${end}&date=${date}`);
+      const trains = await res.json();
+      const listEl = document.getElementById('trainList');
+      listEl.innerHTML = '';
+
+      if (trains.length === 0) {
+        listEl.innerHTML = '<div class="card">查無班次（請確認日期為 2026-10-24）</div>';
+      } else {
+        trains.forEach((tr, idx) => {
+          const meta = TRAIN_META[tr.train_number] || {
+            duration: calcDurationText(tr.departure_time, tr.arrival_time),
+            promo: '',
+            tip: '準點行駛，建議提早 10 分鐘進站候車',
+            tag: '準點推薦'
+          };
+          const isFirst = idx === 0;
+          const card = document.createElement('div');
+          card.className = 'train-card' + (isFirst ? ' active' : '');
+          card.id = `train-card-${tr.schedule_id}`;
+          card.innerHTML = `
+            <div class="train-top">
+              <div>
+                <div>
+                  <span class="train-no">${tr.train_number}</span>
+                  <span class="train-sub">次</span>
+                  <span class="pill-type">${tr.train_type}</span>
+                  ${meta.promo ? `<span class="pill-promo">${meta.promo}</span>` : ''}
+                </div>
+                <div class="time-row">
+                  <span class="time-hm">${tr.departure_time}</span>
+                  <span class="time-arrow">→</span>
+                  <span class="time-hm">${tr.arrival_time}</span>
+                  <span class="time-dur">(${meta.duration})</span>
+                </div>
+              </div>
+              <div class="price-box">
+                <div>
+                  <span class="price-label">全票</span>
+                  <span class="price-val">NT$ ${tr.price}</span>
+                </div>
+                <div class="select-hint ${isFirst ? 'active' : ''}" id="hint-${tr.schedule_id}">
+                  ${isFirst ? '✓ 已選取' : '點擊選取'}
+                </div>
+              </div>
+            </div>
+            <div class="insight-bar">
+              <div class="insight-left">◔ ${meta.tip}</div>
+              <div class="insight-tag">${meta.tag}</div>
+            </div>
+          `;
+          card.onclick = () => selectTrain(tr);
+          listEl.appendChild(card);
+          if (isFirst) selectTrain(tr);
+        });
+      }
+      document.getElementById('searchCard').style.display = 'none';
+      document.getElementById('bookingSection').style.display = 'flex';
+    }
+
+    async function selectTrain(train) {
+      appState.selectedTrain = train;
+      appState.selectedSeats = [];
+      document.querySelectorAll('.train-card').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.select-hint').forEach(el => {
+        el.classList.remove('active');
+        el.textContent = '點擊選取';
+      });
+
+      const activeCard = document.getElementById(`train-card-${train.schedule_id}`);
+      const activeHint = document.getElementById(`hint-${train.schedule_id}`);
+      if (activeCard) activeCard.classList.add('active');
+      if (activeHint) { activeHint.classList.add('active'); activeHint.textContent = '✓ 已選取'; }
+
+      const res = await fetch(`/api/seats?schedule_id=${train.schedule_id}&train_id=${train.train_id}&req_start_seq=${train.req_start_seq}&req_end_seq=${train.req_end_seq}`);
+      appState.seatsData = await res.json();
+      renderSeatMap();
+    }
+
+    function toggleSeat(seatId) {
+      const idx = appState.selectedSeats.indexOf(seatId);
+      if (idx > -1) appState.selectedSeats.splice(idx, 1);
+      else {
+        if (appState.selectedSeats.length >= appState.passengerCount) appState.selectedSeats.shift();
+        appState.selectedSeats.push(seatId);
+      }
+      renderSeatMap();
+    }
+
+    function renderSeatMap() {
+      const grid = document.getElementById('seatGrid');
+      grid.innerHTML = '';
+      [1, 2, 3, 4, 5].forEach(r => {
+        const rowDiv = document.createElement('div');
+        rowDiv.className = 'seat-row';
+        ['A', 'B', 'C'].forEach(c => rowDiv.appendChild(makeSeatBtn(`${r}${c}`)));
+        const sp = document.createElement('span');
+        sp.className = 'aisle-num';
+        sp.textContent = r;
+        rowDiv.appendChild(sp);
+        ['D', 'E'].forEach(c => rowDiv.appendChild(makeSeatBtn(`${r}${c}`)));
+        grid.appendChild(rowDiv);
+      });
+
+      document.getElementById('selectedCountText').textContent = `${appState.selectedSeats.length}/${appState.passengerCount}`;
+      document.getElementById('selectedSeatsText').textContent = appState.selectedSeats.length ? appState.selectedSeats.join(', ') : '尚未選位';
+      document.getElementById('confirmBtn').disabled = (appState.selectedSeats.length !== appState.passengerCount);
+    }
+
+    function makeSeatBtn(seatNum) {
+      const seatObj = appState.seatsData.find(s => s.seat_number === seatNum);
+      const isSold = seatObj ? seatObj.is_sold : false;
+      const isSelected = appState.selectedSeats.includes(seatNum);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = isSold ? '✕' : seatNum;
+      btn.disabled = isSold;
+      btn.className = 'seat-btn' + (isSelected ? ' selected' : '');
+      btn.onclick = () => toggleSeat(seatNum);
+      return btn;
+    }
+
+    async function submitBooking() {
+      const payload = {
+        member_id: appState.memberId, passenger_name: appState.passengerName,
+        schedule_id: appState.selectedTrain.schedule_id,
+        boarding_stop_id: appState.selectedTrain.boarding_stop_id,
+        alighting_stop_id: appState.selectedTrain.alighting_stop_id,
+        req_start_seq: appState.selectedTrain.req_start_seq,
+        req_end_seq: appState.selectedTrain.req_end_seq,
+        price: appState.selectedTrain.price, selected_seats: appState.selectedSeats
+      };
+      const res = await fetch('/api/book', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+      const data = await res.json();
+      if (!data.success) return alert(data.message);
+
+      document.getElementById('bookingSection').style.display = 'none';
+      document.getElementById('resPnr').textContent = data.booking_id;
+      document.getElementById('resPassenger').textContent = `${appState.passengerName} (編號: ${appState.memberId})`;
+      document.getElementById('resDetail').textContent = `${appState.selectedTrain.train_number}次 / 第6車 ${appState.selectedSeats.join(', ')}`;
+      document.getElementById('resAmount').textContent = `NT$ ${data.total_amount}`;
+      document.getElementById('receiptSection').style.display = 'block';
+    }
+
+    async function openStatsModal() {
+      openModal('statsModal');
+      const res = await fetch('/api/stats');
+      const data = await res.json();
+      document.getElementById('scheduleStatsBody').innerHTML = data.scheduleStats.length ? data.scheduleStats.map(s => `
+        <tr><td>${s.schedule_id}</td><td><b>${s.train_number} 次</b></td><td>${s.ticket_count} 張</td><td style="color:#ea580c;font-weight:bold;">NT$ ${s.total_revenue}</td><td>NT$ ${s.avg_price}</td></tr>
+      `).join('') : '<tr><td colspan="5" style="text-align:center;">尚無資料</td></tr>';
+      document.getElementById('memberStatsBody').innerHTML = data.memberStats.length ? data.memberStats.map(m => `
+        <tr><td>${m.member_id}</td><td><b>${m.name}</b></td><td>${m.total_tickets} 張</td><td style="color:#ea580c;font-weight:bold;">NT$ ${m.total_spent}</td><td>NT$ ${m.max_ticket_price}</td></tr>
+      `).join('') : '<tr><td colspan="5" style="text-align:center;">尚無 VIP 資料</td></tr>';
+    }
+
+    async function openMemberModal() {
+      openModal('memberModal');
+      const res = await fetch(`/api/member/${appState.memberId}`);
+      const data = await res.json();
+      const m = data.member;
+      document.getElementById('memberInfo').innerHTML = `<div><b>姓名：</b>${m.name} (編號: ${m.member_id})</div><div><b>手機：</b>${m.phone} | <b>信箱：</b>${m.email}</div>`;
+      document.getElementById('memberHistory').innerHTML = data.history.length ? data.history.map(h => {
+        const isC = h.status === 'CANCELLED';
+        return `
+          <div style="border:1px solid #cbd5e1; border-radius:8px; padding:10px; display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <div style="font-weight:bold; color:#ea580c;">訂單 #${h.booking_id} (${h.status})</div>
+              <div style="font-size:13px;">${h.train_number}次 ${h.route} (${h.seats})</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-weight:bold; margin-bottom:4px;">NT$ ${h.total_amount}</div>
+              ${!isC ? `<button type="button" onclick="handleRefund('${h.booking_id}')" style="font-size:12px; background:#fef3c7; color:#b45309; border:1px solid #fcd34d; padding:4px 8px;">UPDATE 退票</button>`
+                     : `<button type="button" onclick="handleDelete('${h.booking_id}')" style="font-size:12px; background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; padding:4px 8px;">DELETE 刪除</button>`}
+            </div>
+          </div>
+        `;
+      }).join('') : '<div style="color:#94a3b8;">尚無訂位紀錄</div>';
+    }
+
+    async function handleRefund(id) {
+      if (!confirm(`確定辦理訂單 #${id} 退票嗎？`)) return;
+      await fetch(`/api/refund/${id}`, { method: 'POST' });
+      if (appState.selectedTrain && document.getElementById('bookingSection').style.display !== 'none') selectTrain(appState.selectedTrain);
+      openMemberModal();
+    }
+
+    async function handleDelete(id) {
+      if (!confirm(`確定永久刪除訂單 #${id} 嗎？`)) return;
+      await fetch(`/api/booking/${id}`, { method: 'DELETE' });
+      openMemberModal();
+    }
+
+    function toggleChat() {
+      const b = document.getElementById('chatBox');
+      b.style.display = (b.style.display === 'none') ? 'block' : 'none';
+    }
+    async function sendChat() {
+      const inp = document.getElementById('chatInput');
+      const txt = inp.value.trim();
+      if (!txt) return;
+      const box = document.getElementById('chatMessages');
+      box.innerHTML += `<div style="background:#ea580c; color:#fff; padding:8px; border-radius:8px; align-self:flex-end;">${txt}</div>`;
+      inp.value = '';
+      const res = await fetch('/api/chat', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ member_id: appState.memberId, query: txt }) });
+      const data = await res.json();
+      box.innerHTML += `<div style="background:#fff; padding:8px; border-radius:8px; border:1px solid #e2e8f0;">${data.reply}</div>`;
+      box.scrollTop = box.scrollHeight;
+    }
+    async function handleClearLogs() {
+      const res = await fetch('/api/chat/logs', { method: 'DELETE' });
+      const data = await res.json();
+      alert(`已清除 ${data.deletedCount} 筆無效客服日誌！`);
+    }
+  </script>
+</body>
+</html>
